@@ -28,27 +28,94 @@ class RRF(object):
 
 
 class SoftmaxRRF(object):
-    def __init__(self,  docs: List[List]):
+    def __init__(self,  docs: List[List], w = (0.7, 0.3), t = (0.8, 2.0), alpha = (0.02, 0.05)):
         self.docs = docs
+        self.w = w
+        self.t = t
+        self.alpha = alpha
 
-    def _fusion(self):
+
+    def _fusion(self, ):
         assert len(self.docs) == 4, "check length of docs!"
         fusion_docs = {}
         tmp_docs = self.docs[:2]
         tmp_scores = self.docs[2:]
-        w = [0.7, 0.3]
-        t = [0.8, 2.0]
-        alpha = [0.02, 0.05]
         for i in range(len(tmp_scores)):
             for j in range(len(tmp_scores[i])):
-                tmp_scores[i][j] = tmp_scores[i][j] / t[i] - alpha[i] * (j + 1)
+                tmp_scores[i][j] = tmp_scores[i][j] / self.t[i] - self.alpha[i] * (j + 1)
 
         for ind1, doc_list in enumerate(tmp_docs):
             for ind2, doc in enumerate(doc_list):
                 if doc not in fusion_docs.keys():
-                    fusion_docs[doc] = (np.exp(tmp_scores[ind1][ind2]) / np.sum(np.exp(tmp_scores[ind1]))) * (w[ind1] / (61 + ind2))  # 60 + 1, k=60
+                    fusion_docs[doc] = (np.exp(tmp_scores[ind1][ind2]) / np.sum(np.exp(tmp_scores[ind1]))) * (self.w[ind1] / (61 + ind2))  # 60 + 1, k=60
                 else:
-                    fusion_docs[doc] += ((np.exp(tmp_scores[ind1][ind2]) / np.sum(np.exp(tmp_scores[ind1]))) * (w[ind1] / (61 + ind2)))  # 60 + 1, k=60
+                    fusion_docs[doc] += ((np.exp(tmp_scores[ind1][ind2]) / np.sum(np.exp(tmp_scores[ind1]))) * (self.w[ind1] / (61 + ind2)))  # 60 + 1, k=60
+
+        rank_docs = self._sort(fusion_docs)
+
+        return rank_docs
+
+    def _sort(self, fusion_docs: dict):
+        sorted_keys = sorted(fusion_docs, key=fusion_docs.get, reverse=True)
+        return sorted_keys
+
+    def get_docs(self):
+        return self._fusion()
+
+
+class WeightedRRF(object):
+    def __init__(self,  docs: List[List], w = (0.7, 0.3), t = (0.8, 2.0), alpha = (0.02, 0.05)):
+        self.docs = docs
+        self.w = w
+        self.t = t
+        self.alpha = alpha
+
+
+    def _fusion(self, ):
+        assert len(self.docs) == 4, "check length of docs!"
+        fusion_docs = {}
+        tmp_docs = self.docs[:2]
+        tmp_scores = self.docs[2:]
+
+        for ind1, doc_list in enumerate(tmp_docs):
+            for ind2, doc in enumerate(doc_list):
+                if doc not in fusion_docs.keys():
+                    fusion_docs[doc] = tmp_scores[ind1][ind2] * (self.w[ind1] / (61 + ind2))  # 60 + 1, k=60
+                else:
+                    fusion_docs[doc] += (tmp_scores[ind1][ind2] * (self.w[ind1] / (61 + ind2)))  # 60 + 1, k=60
+
+        rank_docs = self._sort(fusion_docs)
+
+        return rank_docs
+
+    def _sort(self, fusion_docs: dict):
+        sorted_keys = sorted(fusion_docs, key=fusion_docs.get, reverse=True)
+        return sorted_keys
+
+    def get_docs(self):
+        return self._fusion()
+
+
+class WeightedOnly(object):
+    def __init__(self,  docs: List[List], w = (0.7, 0.3), t = (0.8, 2.0), alpha = (0.02, 0.05)):
+        self.docs = docs
+        self.w = w
+        self.t = t
+        self.alpha = alpha
+
+
+    def _fusion(self, ):
+        assert len(self.docs) == 4, "check length of docs!"
+        fusion_docs = {}
+        tmp_docs = self.docs[:2]
+        tmp_scores = self.docs[2:]
+
+        for ind1, doc_list in enumerate(tmp_docs):
+            for ind2, doc in enumerate(doc_list):
+                if doc not in fusion_docs.keys():
+                    fusion_docs[doc] = tmp_scores[ind1][ind2] * self.w[ind1]  # 60 + 1, k=60
+                else:
+                    fusion_docs[doc] += (tmp_scores[ind1][ind2] * self.w[ind1])  # 60 + 1, k=60
 
         rank_docs = self._sort(fusion_docs)
 
